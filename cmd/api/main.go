@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"expense-tracker-go/internal/config"
+	"expense-tracker-go/internal/database"
 	"expense-tracker-go/internal/httpapi"
 )
 
@@ -22,11 +23,22 @@ func main() {
 
 	cfg := config.Load()
 
-	handler := httpapi.NewHandler(logger)
-	srv := httpapi.NewServer(cfg.Addr(), handler)
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	db, err := database.Open(ctx, cfg.DBPath)
+	if err != nil {
+		logger.Error("failed to initialize database", slog.Any("error", err))
+		os.Exit(1)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			logger.Error("failed to close database", slog.Any("error", err))
+		}
+	}()
+
+	handler := httpapi.NewHandler(logger)
+	srv := httpapi.NewServer(cfg.Addr(), handler)
 
 	errCh := make(chan error, 1)
 	go func() {
