@@ -1,10 +1,11 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"expense-tracker-go/internal/expense"
 )
 
 // Server timeouts.
@@ -20,7 +21,7 @@ type healthResponse struct {
 }
 
 // NewHandler builds and returns the API http.Handler with all routes registered.
-func NewHandler(logger *slog.Logger) http.Handler {
+func NewHandler(repo expense.Repository, logger *slog.Logger) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -29,6 +30,18 @@ func NewHandler(logger *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, healthResponse{Status: "ok"}, logger)
 	})
+
+	if repo != nil {
+		eh := &expenseHandler{
+			repo:   repo,
+			logger: logger,
+		}
+		mux.HandleFunc("POST /api/v1/expenses", eh.create)
+		mux.HandleFunc("GET /api/v1/expenses", eh.list)
+		mux.HandleFunc("GET /api/v1/expenses/{id}", eh.getByID)
+		mux.HandleFunc("PUT /api/v1/expenses/{id}", eh.update)
+		mux.HandleFunc("DELETE /api/v1/expenses/{id}", eh.delete)
+	}
 
 	return mux
 }
@@ -42,13 +55,5 @@ func NewServer(addr string, handler http.Handler) *http.Server {
 		ReadTimeout:       defaultReadTimeout,
 		WriteTimeout:      defaultWriteTimeout,
 		IdleTimeout:       defaultIdleTimeout,
-	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any, logger *slog.Logger) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(payload); err != nil {
-		logger.Error("failed to encode json response", slog.Any("error", err))
 	}
 }

@@ -11,7 +11,7 @@ import (
 
 func TestHealthz(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewHandler(logger)
+	handler := NewHandler(nil, logger)
 
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
@@ -36,7 +36,7 @@ func TestHealthz(t *testing.T) {
 }
 
 func TestNewServerTimeouts(t *testing.T) {
-	srv := NewServer(":8080", NewHandler(nil))
+	srv := NewServer(":8080", NewHandler(nil, nil))
 
 	if srv.Addr != ":8080" {
 		t.Fatalf("expected Addr :8080, got %q", srv.Addr)

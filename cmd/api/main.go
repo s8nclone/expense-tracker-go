@@ -12,6 +12,7 @@ import (
 
 	"expense-tracker-go/internal/config"
 	"expense-tracker-go/internal/database"
+	"expense-tracker-go/internal/expense"
 	"expense-tracker-go/internal/httpapi"
 )
 
@@ -37,7 +38,8 @@ func main() {
 		}
 	}()
 
-	handler := httpapi.NewHandler(logger)
+	repo := expense.NewSQLiteRepository(db)
+	handler := httpapi.NewHandler(repo, logger)
 	srv := httpapi.NewServer(cfg.Addr(), handler)
 
 	errCh := make(chan error, 1)
